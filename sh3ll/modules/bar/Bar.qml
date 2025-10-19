@@ -11,7 +11,7 @@ PanelWindow {
         right: true
     }
 
-    implicitHeight: 20
+    implicitHeight: 22
 
     margins {
         top: 0
@@ -22,76 +22,31 @@ PanelWindow {
     Rectangle {
         id: bar
         anchors.fill: parent
-        color: "#6c7086"
-        //border.color: "ffffff"
-        //border.width: 3
-        Row {
-            id: workspacesRow
+        color: "#1e1e2e"
 
+        Workspaces {
+            id: workspaces
             anchors {
                 left: parent.left
                 verticalCenter: parent.verticalCenter
                 leftMargin: 10
             }
-            spacing: 8
-
-            Repeater {
-                model: Hyprland.workspaces
-
-                Rectangle {
-                    width: 14
-                    height: 14
-                    radius: 4
-                    color: modelData.active ? "green" : "red"
-                    //border.color: "#555555"
-                    //border.width: 1
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: Hyprland.dispatch("workspaces " + modelData.id)
-                    }
-
-                    Text {
-                        text: modelData.id
-                        anchors.centerIn: parent
-                        font.pixelSize: 12
-                        font.family: "JetBrains Mono Nerd Font"
-                    }
-                }
-            }
-            // Fallback if no workspaces available
-            Text {
-                visible: Hyprland.workspaces.length === 0
-                text: "No workspaces"
-                color: "#ffffff"
-                font.pixelSize: 10
-            }
+            // You can customize these properties if you want
+            // workspaceSize: 16
+            // activeColor: "#a6e3a1"
+            // inactiveColor: "#45475a"
         }
-        Text {
-            id: timeDisplay
+
+        Clock {
+            id: clock
             anchors {
                 right: parent.right
                 verticalCenter: parent.verticalCenter
-                rightMargin: 4
+                rightMargin: 10
             }
-
-            property string currentTime: ""
-
-            text: currentTime
-            color: "#ffffff"
-            font.pixelSize: 12
-            font.family: "JetBrains Mono Nerd Font"
-
-            // Update time every second
-            Timer {
-                interval: 1000
-                running: true
-                repeat: true
-                onTriggered: {
-                    var now = new Date();
-                    timeDisplay.currentTime = Qt.formatDate(now, "MM dd") + "|" + Qt.formatTime(currentTime, "HH:mm");
-                }
-            }
+            // Customize if needed
+            // fontSize: 14
+            // textColor: "#cdd6f4"
         }
     }
 }

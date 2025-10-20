@@ -37,11 +37,6 @@ PanelWindow {
                 id: workspaces
                 anchors.verticalCenter: parent.verticalCenter
             }
-
-            KeyboardLayout {
-                id: keyboardLayout
-                anchors.verticalCenter: parent.verticalCenter
-            }
         }
 
         // Right row

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 
 Item {
     id: keyboardRoot
@@ -21,9 +22,74 @@ Item {
     implicitWidth: layoutContainer.implicitWidth
     implicitHeight: layoutContainer.implicitHeight
 
+    Component.onCompleted: {
+        console.log("KeyboardLayout loaded - using hyprctl method");
+        layoutText.updateLayout();
+    }
+
+    // Process to run hyprctl and get keyboard info
+    Process {
+        id: hyprctlProcess
+        command: ["hyprctl", "devices", "-j"]
+        running: false
+
+        onExited: {
+            if (exitCode === 0) {
+                try {
+                    var data = JSON.parse(stdout);
+
+                    // Find the main keyboard
+                    if (data.keyboards && data.keyboards.length > 0) {
+                        var mainKb = null;
+
+                        // Look for the main keyboard
+                        for (var i = 0; i < data.keyboards.length; i++) {
+                            if (data.keyboards[i].main) {
+                                mainKb = data.keyboards[i];
+                                break;
+                            }
+                        }
+
+                        // If no main keyboard, use first one
+                        if (!mainKb) {
+                            mainKb = data.keyboards[0];
+                        }
+
+                        if (mainKb && mainKb.active_keymap) {
+                            var layout = mainKb.active_keymap;
+                            console.log("Detected layout:", layout);
+
+                            // Extract short code from layout name
+                            // "English (US)" -> "US"
+                            // "Russian" -> "RU"
+                            var match = layout.match(/\(([^)]+)\)/);
+                            if (match) {
+                                layout = match[1];
+                            } else {
+                                // Try to get a meaningful short code
+                                if (layout.toLowerCase().includes("english") || layout.toLowerCase().includes("us")) {
+                                    layout = "US";
+                                } else if (layout.toLowerCase().includes("russian") || layout.toLowerCase().includes("ru")) {
+                                    layout = "RU";
+                                } else {
+                                    // Take first 2-3 chars
+                                    layout = layout.substring(0, Math.min(3, layout.length));
+                                }
+                            }
+
+                            layoutText.currentLayout = keyboardRoot.uppercase ? layout.toUpperCase() : layout;
+                        }
+                    }
+                } catch (e) {
+                    console.log("Error parsing hyprctl output:", e);
+                }
+            }
+        }
+    }
+
     Rectangle {
         id: layoutContainer
-        anchors.centerIn: parent
+        anchors.fill: parent
 
         implicitWidth: layoutRow.implicitWidth + (keyboardRoot.paddingHorizontal * 2)
         implicitHeight: layoutRow.implicitHeight + (keyboardRoot.paddingVertical * 2)
@@ -55,39 +121,50 @@ Item {
                 font.family: keyboardRoot.fontFamily
                 color: keyboardRoot.textColor
 
-                text: {
-                    // Get the active keyboard layout from Hyprland
-                    var kb = Hyprland.focusedMonitor?.activeKeyboard;
-                    if (!kb || !kb.layout)
-                        return "N/A";
+                property string currentLayout: "..."
 
-                    var layout = kb.layout;
+                text: currentLayout
 
-                    // Extract just the layout code (e.g., "English (US)" -> "US")
-                    // Common formats: "English (US)", "Russian", "us", etc.
-                    var match = layout.match(/\(([^)]+)\)/);  // Extract text in parentheses
-                    if (match) {
-                        layout = match[1];
-                    }
+                function updateLayout() {
+                    // Trigger the process to run
+                    hyprctlProcess.running = true;
+                }
 
-                    // If uppercase is enabled, convert to uppercase
-                    return keyboardRoot.uppercase ? layout.toUpperCase() : layout;
+                // Update periodically to catch layout changes
+                Timer {
+                    interval: 1000
+                    running: true
+                    repeat: true
+                    onTriggered: parent.updateLayout()
                 }
             }
         }
     }
 
-    // Optional: Click to switch to next layout
+    // Click to switch to next layout
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
 
         onClicked: {
-            // Switch to next keyboard layout
-            Hyprland.dispatch("switchxkblayout", "next");
+            // Use hyprctl to switch layout for the main keyboard
+            // First, get the keyboard name
+            switchProcess.running = true;
         }
 
-        // Tooltip behavior could be added here
         hoverEnabled: true
+    }
+
+    // Process to switch keyboard layout
+    Process {
+        id: switchProcess
+        command: ["hyprctl", "switchxkblayout", "at-translated-set-2-keyboard", "next"]
+        running: false
+
+        onExited: {
+            console.log("Layout switch attempted");
+            // Update display after a short delay
+            layoutText.updateLayout();
+        }
     }
 }

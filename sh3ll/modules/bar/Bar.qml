@@ -24,6 +24,7 @@ PanelWindow {
         anchors.fill: parent
         color: "#1e1e2e"
 
+        // Left row
         Row {
             anchors {
                 left: parent.left
@@ -31,23 +32,19 @@ PanelWindow {
                 leftMargin: 10
             }
             spacing: 15
+
             Workspaces {
                 id: workspaces
-                anchors {
-                    left: parent.left
-                    verticalCenter: parent.verticalCenter
-                    leftMargin: 10
-                }
-                // You can customize these properties if you want
-                // workspaceSize: 16
-                // activeColor: "#a6e3a1"
-                // inactiveColor: "#45475a"
+                anchors.verticalCenter: parent.verticalCenter
             }
+
             KeyboardLayout {
                 id: keyboardLayout
+                anchors.verticalCenter: parent.verticalCenter
             }
         }
 
+        // Right row
         Row {
             anchors {
                 right: parent.right
@@ -58,13 +55,12 @@ PanelWindow {
 
             Battery {
                 id: battery
+                anchors.verticalCenter: parent.verticalCenter
             }
 
             Clock {
                 id: clock
-                // Customize if needed
-                // fontSize: 14
-                // textColor: "#cdd6f4"
+                anchors.verticalCenter: parent.verticalCenter
             }
         }
     }
